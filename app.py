@@ -76,9 +76,7 @@ def create_todo():
     if not validate_unique_field(todos, 'phone', data['phone']):
         return { "error": f"User with phone number '{data['phone']}' already exists" }, 400
     
-        # Validate duration
-    if not positive_integer(data['duration']):
-        return ({ "error": "Duration must be a positive integer representing minutes, and must not be less than 5 minutes" }), 400
+    
     todo = {
         'id': next_id,
         'task_description': data['task_description'],
@@ -119,16 +117,26 @@ def update_todo(todo_id):
     if todo is None:
         abort(404, description=f"Todo {todo_id} not found")
 
-#ensure payload is JSON and not empty or null
-    payload = validate_payload(data)
-    if payload:
-        return ({"error": payload}, 400)
-    
-#check if todo exists
-    if not todo:
-        return {"error": f"Todo with ID {todo_id} not found"}, 404
-    
-#validate and update titles 
+
+        data = request.get_json()
+        if not data:
+            abort(400, description="JSON body required")
+
+    #update only the fields that were sent
+        if 'task_description' in data:
+            todo['task_description'] = data['task_description']
+        if 'first_name' in data:
+            todo['first_name'] = data['first_name']
+        if 'last_name' in data:
+            todo['last_name'] = data['last_name']
+        if 'email' in data:
+            todo['email'] = data['email']
+        if 'phone' in data:
+            todo['phone'] = data['phone']
+        if 'status' in data:
+            todo['status'] = bool(data['status'])
+
+    return jsonify(todo), 200
 
 
 #delete an existing todo with ID
