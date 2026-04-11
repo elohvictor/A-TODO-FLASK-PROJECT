@@ -111,30 +111,29 @@ def get_todo(todo_id):
 @app.route('/todos/update/<int:todo_id>', methods=['PUT'])
 def update_todo(todo_id):
     data = request.get_json()
+    
+    if not data:
+        abort(400, description="JSON body required")
+        
     todo = next(
-        (t for t in todos if t['id'] == todo_id), None
-    )
+        (t for t in todos if t['id'] == todo_id), None)
     if todo is None:
         abort(404, description=f"Todo {todo_id} not found")
 
 
-        data = request.get_json()
-        if not data:
-            abort(400, description="JSON body required")
-
     #update only the fields that were sent
-        if 'task_description' in data:
-            todo['task_description'] = data['task_description']
-        if 'first_name' in data:
-            todo['first_name'] = data['first_name']
-        if 'last_name' in data:
-            todo['last_name'] = data['last_name']
-        if 'email' in data:
-            todo['email'] = data['email']
-        if 'phone' in data:
-            todo['phone'] = data['phone']
-        if 'status' in data:
-            todo['status'] = bool(data['status'])
+    if 'task_description' in data:
+        todo['task_description'] = data['task_description']
+    if 'first_name' in data:
+        todo['first_name'] = data['first_name']
+    if 'last_name' in data:
+        todo['last_name'] = data['last_name']
+    if 'email' in data:
+        todo['email'] = data['email']
+    if 'phone' in data:
+        todo['phone'] = data['phone']
+    if 'status' in data:
+        todo['status'] = bool(data['status'])
 
     return jsonify(todo), 200
 
