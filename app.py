@@ -165,21 +165,6 @@ def update_todo(todo_id):
         "data": todo
     }), 200
 
-    # #update only the fields that were sent
-    # if 'task_description' in data:
-    #     todo['task_description'] = data['task_description']
-    # if 'first_name' in data:
-    #     todo['first_name'] = data['first_name']
-    # if 'last_name' in data:
-    #     todo['last_name'] = data['last_name']
-    # if 'email' in data:
-    #     todo['email'] = data['email']
-    # if 'phone' in data:
-    #     todo['phone'] = data['phone']
-    # if 'status' in data:
-    #     todo['status'] = bool(data['status'])
-
-    # return jsonify(todo), 200
 
 
 #delete an existing todo with ID
