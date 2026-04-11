@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from curses import error
 
 from utils.validators import validate_payload, validate_required_fields, validate_field_length, validate_email, validate_task_description, validate_phone, validate_unique_field, positive_integer
@@ -44,12 +46,16 @@ def create_todo():
         abort(400, description="'email' field is required")
     if not data or 'phone' not in data:
         abort(400, description="'phone' field is required")
+    if not data or 'duration' not in data:
+        abort(400, description="'duration fteld is required")
+    
 
     error = (validate_required_fields(data, 'task_description') or
         validate_required_fields(data, 'first_name') or
         validate_required_fields(data, 'last_name') or
         validate_required_fields(data, 'email') or
         validate_required_fields(data, 'phone')or
+        validate_required_fields(data, 'duration')or
         validate_field_length(data, 'first_name') or
         validate_field_length(data, 'last_name'))
     if error:
@@ -76,21 +82,30 @@ def create_todo():
     if not validate_unique_field(todos, 'phone', data['phone']):
         return { "error": f"User with phone number '{data['phone']}' already exists" }, 400
     
+    #validate duration
+    if not positive_integer(data['duration']):
+        return { "error" : "Duration must be a positive integer representing minutes, and must not be less than 5 minutes"}
+        
+    
     
     todo = {
-        'id': next_id,
-        'task_description': data['task_description'],
-        'first_name': data['first_name'],
-        'last_name': data['last_name'],
-        'email': data['email'],
-        'phone': data['phone'],
-        'status': data.get('status', 'pending')
+            'id': next_id,
+            'task_description': data['task_description'],
+            'first_name': data['first_name'],
+            'last_name': data['last_name'],
+            'email': data['email'],
+            'phone': data['phone'],
+            'duration': data['duration'],
+            'status': data.get('status', 'pending'),
+            'created_at': datetime.now(timezone.utc).isoformat(),
+            'updated_at': None,
+            'completed_at': None
         }
 
     todos.append(todo)
     next_id += 1
 
-    return todo, 201
+    return jsonify(todo), 201
 
 
 #Fetch single todo by ID
@@ -111,6 +126,7 @@ def get_todo(todo_id):
 @app.route('/todos/update/<int:todo_id>', methods=['PUT'])
 def update_todo(todo_id):
     data = request.get_json()
+    allowed_statuses = ['pending', 'in-progress', 'completed']  # list of allowed todo statuses
     
     if not data:
         abort(400, description="JSON body required")
@@ -119,23 +135,51 @@ def update_todo(todo_id):
         (t for t in todos if t['id'] == todo_id), None)
     if todo is None:
         abort(404, description=f"Todo {todo_id} not found")
+        
+    #payload validation
+    if not data or 'status' not in data:
+        abort(400, description="status field is required")
+    
+    #ensure only allowed statuses
+    if data['status'] not in allowed_statuses:
+        abort(400, description="Invalid task status. Allowed values are: pending, in-progress, completed")
+    
+    #ensure todo exists
+    if not todo:
+        abort(404, description=f"Todo with id {todo_id} not found")
+        
+    #prevent updating already completed todo status
+    if todo['status'] == 'completed':
+        abort(400, description=f"Todo with id {todo_id} is already marked as completed")
+    todo['status'] = data['status']
 
+    # Update completed_at timestamp only when task is marked as "completed"
+    if data['status'] == 'completed':
+        todo['completed_at'] = datetime.now(timezone.utc).isoformat()
+        
+    todo['updated_at'] = datetime.now(timezone.utc).isoformat()
+    
 
-    #update only the fields that were sent
-    if 'task_description' in data:
-        todo['task_description'] = data['task_description']
-    if 'first_name' in data:
-        todo['first_name'] = data['first_name']
-    if 'last_name' in data:
-        todo['last_name'] = data['last_name']
-    if 'email' in data:
-        todo['email'] = data['email']
-    if 'phone' in data:
-        todo['phone'] = data['phone']
-    if 'status' in data:
-        todo['status'] = bool(data['status'])
+    return jsonify({
+        "message": f"Task with id {todo_id} marked as {data['status']} successfully",
+        "data": todo
+    }), 200
 
-    return jsonify(todo), 200
+    # #update only the fields that were sent
+    # if 'task_description' in data:
+    #     todo['task_description'] = data['task_description']
+    # if 'first_name' in data:
+    #     todo['first_name'] = data['first_name']
+    # if 'last_name' in data:
+    #     todo['last_name'] = data['last_name']
+    # if 'email' in data:
+    #     todo['email'] = data['email']
+    # if 'phone' in data:
+    #     todo['phone'] = data['phone']
+    # if 'status' in data:
+    #     todo['status'] = bool(data['status'])
+
+    # return jsonify(todo), 200
 
 
 #delete an existing todo with ID
